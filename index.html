@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵境剧衍 - 互动式数字文旅模拟引擎</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            ink: '#0F1112',
+                            stone: '#161819',
+                            cinnabar: '#C3272B',
+                            amber: '#D4AF37',
+                            jade: '#2C6A4F',
+                            paper: '#F6F5F2'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;450;600;800&family=Noto+Serif+SC:wght@450;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0F1112; color: #FFFFFF; overflow-x: hidden; }
+        .font-traditional { font-family: 'Noto Serif SC', serif; }
+        @keyframes customBreathe {
+            0%, 100% { box-shadow: 0 0 15px rgba(195, 39, 43, 0.4); transform: scale(1); }
+            50% { box-shadow: 0 0 35px rgba(195, 39, 43, 0.8); transform: scale(1.03); }
+        }
+        .breathe-btn { animation: customBreathe 4s ease-in-out infinite; }
+        @keyframes waveScale {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        .pulse-wave { animation: waveScale 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite; }
+    </style>
+</head>
+<body class="w-screen min-h-screen relative font-sans">
+
+    <!-- 全局快捷控制悬浮导航条 -->
+    <div class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-black/85 border border-brand-amber/30 px-6 py-2.5 flex items-center gap-2 rounded-full z-50 shadow-2xl backdrop-blur-md">
+        <span class="text-[9px] text-brand-amber font-semibold tracking-wider mr-1 pr-2 border-r border-brand-amber/20">导航轴</span>
+        <button onclick="gotoPage('page-home')" class="px-2 py-0.5 rounded text-[10px] font-bold btn-nav" id="nav-btn-home">首页</button>
+        <button onclick="gotoPage('page-scene')" class="px-2 py-0.5 rounded text-[10px] font-bold btn-nav" id="nav-btn-scene">场景</button>
+        <button onclick="gotoPage('page-identity')" class="px-2 py-0.5 rounded text-[10px] font-bold btn-nav" id="nav-btn-identity">身份</button>
+        <button onclick="gotoPage('page-concierge')" class="px-2 py-0.5 rounded text-[10px] font-bold btn-nav" id="nav-btn-concierge">管家</button>
+        <button onclick="gotoPage('page-map')" class="px-2 py-0.5 rounded text-[10px] font-bold btn-nav" id="nav-btn-map">地图</button>
+        <button onclick="gotoPage('page-poi')" class="px-2 py-0.5 rounded text-[10px] font-bold btn-nav" id="nav-btn-poi">点位</button>
+        <button onclick="gotoPage('page-unlock')" class="px-2 py-0.5 rounded text-[10px] font-bold btn-nav" id="nav-btn-unlock">文创</button>
+        <button onclick="gotoPage('page-log')" class="px-2 py-0.5 rounded text-[10px] font-bold btn-nav" id="nav-btn-log">日志</button>
+    </div>
+
+    <!-- 背景替代 -->
+    <div class="fixed inset-0 z-0 pointer-events-none select-none bg-brand-ink">
+        <div class="absolute inset-0 bg-cover bg-center brightness-[0.2]" style="background-image: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1920');"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#0F1112]/50 to-[#0F1112]"></div>
+    </div>
+
+    <!-- 顶栏 -->
+    <header class="relative w-full h-[80px] px-12 flex justify-between items-center z-40 bg-gradient-to-b from-brand-ink/90 to-transparent">
+        <div class="flex items-center gap-3">
+            <span class="text-brand-cinnabar text-2xl font-black font-traditional tracking-wider cursor-pointer" onclick="gotoPage('page-home')">
+                <i class="fa-solid fa-layer-group text-xl mr-2"></i>灵境剧衍
+            </span>
+        </div>
+        <div class="text-xs text-white/50">
+            <i class="fa-solid fa-circle-nodes text-brand-amber mr-1"></i>
+            <span id="current-journey-txt">当前站: 关中·古城西安</span>
+        </div>
+    </header>
+
+    <!-- ==================== PAGE 1: 首页 ==================== -->
+    <section id="page-home" class="page-container w-full min-h-[calc(100vh-80px)] px-12 pb-24 z-10 flex flex-col justify-between relative">
+        <div class="flex-grow flex flex-col items-center justify-center text-center my-auto pt-16">
+            <span class="text-brand-amber tracking-[0.4em] text-xs font-bold uppercase mb-4">- 云游华夏 · 灵境剧演 -</span>
+            <h1 class="font-traditional text-7xl font-semibold tracking-wider text-brand-paper mb-2 drop-shadow-md">叩启灵境 · 幻造山河</h1>
+            <p class="text-white/60 text-sm tracking-[0.2em] max-w-[600px] mb-12">数字孪生与人工智能实时唤醒华夏胜景之灵，邀您身着百态法相探索秘境。</p>
+            <button onclick="gotoPage('page-scene')" class="breathe-btn w-[260px] h-[64px] bg-brand-cinnabar text-brand-paper font-traditional text-lg font-semibold tracking-widest transition-all">开启灵境之旅</button>
+        </div>
+
+        <div class="w-full grid grid-cols-1 md:grid-cols-4 gap-6 p-6 bg-brand-stone/60 border border-brand-amber/20 backdrop-blur-md">
+            <div>
+                <span class="text-[10px] text-white/40 block mb-1">当前在线探索旅者</span>
+                <span class="text-2xl font-bold text-brand-paper">100</span>
+            </div>
+            <div>
+                <span class="text-[10px] text-white/40 block mb-1">累计解锁文创奇珍</span>
+                <span class="text-2xl font-bold text-brand-amber">120 件</span>
+            </div>
+            <div>
+                <span class="text-[10px] text-white/40 block mb-1">华夏地质探索版图</span>
+                <span class="text-2xl font-bold text-brand-paper">342/5</span>
+            </div>
+            <div>
+                <span class="text-[10px] text-white/40 block mb-1">系统存证公信链接</span>
+                <span class="text-2xl font-mono text-brand-jade">ALONG-HYPER-2.4</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE 2: 场景选择页 ==================== -->
+    <section id="page-scene" class="page-container hidden w-full min-h-[calc(100vh-80px)] px-12 pb-12 z-10 flex flex-col md:flex-row gap-8">
+        <div class="w-full md:w-[280px] flex flex-col gap-4 bg-brand-stone/80 border border-brand-amber/15 p-6 backdrop-blur-md self-start">
+            <h3 class="font-traditional text-brand-paper text-lg font-bold">定位九州</h3>
+            <div class="flex flex-col gap-2" id="filter-btn-group">
+                <button onclick="filterAttractions('all')" class="filter-btn bg-brand-amber/10 border border-brand-amber text-brand-amber w-full text-left text-xs px-3 py-2.5 font-semibold transition-all">全部点位</button>
+                <button onclick="filterAttractions('city')" class="filter-btn border border-neutral-800 text-white/60 w-full text-left text-xs px-3 py-2.5 transition-all">古城书院</button>
+                <button onclick="filterAttractions('nature')" class="filter-btn border border-neutral-800 text-white/60 w-full text-left text-xs px-3 py-2.5 transition-all">山水海天</button>
+            </div>
+        </div>
+
+        <!-- 3D拟真沙盘地图 (8个景区高亮标签) -->
+        <div class="flex-grow min-h-[500px] border border-brand-amber/15 bg-brand-stone/40 backdrop-blur-md relative overflow-hidden flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-cover bg-center opacity-20" style="background-image: url('https://images.unsplash.com/photo-1608085575932-d812d6f082e6?q=80&w=1200');"></div>
+            
+            <div id="marker-xian" onclick="selectScene('xian')" class="attraction-marker absolute left-[45%] top-[54%] z-30 cursor-pointer flex flex-col items-center gap-1" data-type="city">
+                <div class="relative w-6 h-6 flex items-center justify-center">
+                    <span class="absolute inline-flex h-full w-full rounded-full bg-brand-amber opacity-75 animate-ping"></span>
+                    <span id="core-pin-xian" class="relative inline-flex rounded-full h-3 w-3 bg-brand-amber border border-white"></span>
+                </div>
+                <div class="bg-black/90 px-2 py-0.5 text-[9px] border border-brand-amber/40 shadow-md">西安古城</div>
+            </div>
+
+            <div id="marker-beijing" onclick="selectScene('beijing')" class="attraction-marker absolute left-[54%] top-[34%] z-20 cursor-pointer flex flex-col items-center gap-1" data-type="city">
+                <span id="core-pin-beijing" class="relative inline-flex rounded-full h-3 w-3 bg-brand-cinnabar border border-white"></span>
+                <div class="bg-black/90 px-2 py-0.5 text-[9px] border border-brand-cinnabar/30">北京故宫</div>
+            </div>
+
+            <div id="marker-dunhuang" onclick="selectScene('dunhuang')" class="attraction-marker absolute left-[28%] top-[44%] z-20 cursor-pointer flex flex-col items-center gap-1" data-type="city">
+                <span id="core-pin-dunhuang" class="relative inline-flex rounded-full h-3 w-3 bg-[#D4AF37] border border-white"></span>
+                <div class="bg-black/90 px-2 py-0.5 text-[9px] border border-brand-amber/30">敦煌莫高</div>
+            </div>
+
+            <div id="marker-jiuzhaigou" onclick="selectScene('jiuzhaigou')" class="attraction-marker absolute left-[38%] top-[62%] z-20 cursor-pointer flex flex-col items-center gap-1" data-type="nature">
+                <span id="core-pin-jiuzhaigou" class="relative inline-flex rounded-full h-3 w-3 bg-brand-jade border border-white"></span>
+                <div class="bg-black/90 px-2 py-0.5 text-[9px] border border-brand-jade/30">九寨瑶池</div>
+            </div>
+
+            <div id="marker-lhasa" onclick="selectScene('lhasa')" class="attraction-marker absolute left-[18%] top-[68%] z-20 cursor-pointer flex flex-col items-center gap-1" data-type="culture">
+                <span id="core-pin-lhasa" class="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border border-white"></span>
+                <div class="bg-black/90 px-2 py-0.5 text-[9px] border-rose-500/30">拉萨梵宫</div>
+            </div>
+
+            <div id="marker-hangzhou" onclick="selectScene('hangzhou')" class="attraction-marker absolute left-[59%] top-[64%] z-20 cursor-pointer flex flex-col items-center gap-1" data-type="nature">
+                <span id="core-pin-hangzhou" class="relative inline-flex rounded-full h-3 w-3 bg-teal-400 border border-white"></span>
+                <div class="bg-black/90 px-2 py-0.5 text-[9px] border-teal-500/30">杭州西湖</div>
+            </div>
+
+            <!-- 新增：福建厦门文公书院 -->
+            <div id="marker-xiamen" onclick="selectScene('xiamen')" class="attraction-marker absolute left-[56%] top-[77%] z-30 cursor-pointer flex flex-col items-center gap-1" data-type="city">
+                <span id="core-pin-xiamen" class="relative inline-flex rounded-full h-3 w-3 bg-orange-400 border border-white"></span>
+                <div class="bg-black/90 px-2 py-0.5 text-[9px] border border-orange-400/40">厦门书院</div>
+            </div>
+
+            <!-- 新增：山东青岛崂山 -->
+            <div id="marker-qingdao" onclick="selectScene('qingdao')" class="attraction-marker absolute left-[62%] top-[46%] z-30 cursor-pointer flex flex-col items-center gap-1" data-type="nature">
+                <span id="core-pin-qingdao" class="relative inline-flex rounded-full h-3 w-3 bg-sky-400 border border-white"></span>
+                <div class="bg-black/90 px-2 py-0.5 text-[9px] border border-sky-400/40">青岛崂山</div>
+            </div>
+        </div>
+
+        <!-- 右侧看板 -->
+        <div class="w-full md:w-[320px] flex flex-col justify-between bg-brand-stone/85 border border-brand-amber/15 p-6 backdrop-blur-md self-stretch">
+            <div>
+                <span class="text-[9px] text-brand-amber tracking-widest block font-bold mb-1 uppercase" id="selected-province">SHAANXI PROVINCE</span>
+                <span class="font-traditional text-brand-paper text-xl font-bold" id="selected-title">西安古城 · 三秦宏图</span>
+            </div>
+            <div class="my-4">
+                <div class="relative w-full h-[180px] overflow-hidden border border-brand-amber/30">
+                    <div class="absolute inset-0 bg-cover bg-center transition-transform duration-300" id="selected-img" style="background-image: url('https://images.unsplash.com/photo-1547984680-9ba6a243a3d3?q=80&w=480');"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+                    <div class="absolute bottom-3 left-3">
+                        <span class="text-[9px] text-brand-amber bg-black/70 px-2 py-0.5 border border-brand-amber/30 block mb-1" id="selected-tag">千年古都</span>
+                        <span class="font-traditional text-brand-paper text-sm" id="selected-sub">昭陵断碑与古城墙残意</span>
+                    </div>
+                </div>
+                <div class="p-4 bg-black/45 border-x border-b border-brand-stone text-[11px] text-white/60 leading-relaxed font-sans mt-0.5" id="selected-desc">
+                    三秦沃土，金石永照。已注入仕女“上官灵儿”迎引，蕴含太宗断碑解密。
+                </div>
+            </div>
+            <button onclick="gotoPage('page-identity')" class="w-full h-[48px] bg-brand-cinnabar hover:brightness-110 text-white font-traditional text-sm font-semibold tracking-wider flex items-center justify-center gap-1 active:scale-95 transition-all">定音此景，召唤法相</button>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE 3: 身份选择页 ==================== -->
+    <section id="page-identity" class="page-container hidden w-full min-h-[calc(100vh-80px)] px-12 pb-12 z-10 flex flex-col justify-between">
+        <div class="border-b border-brand-amber/15 pb-4 mb-6">
+            <h2 class="font-traditional text-3xl font-semibold text-brand-paper">观照法相，意志相契</h2>
+        </div>
+
+        <div class="flex-grow flex w-full gap-4 items-stretch h-[450px]">
+            <div id="role-card-1" onclick="selectRole(1)" class="role-card flex-grow-[2] border border-brand-amber bg-brand-stone/80 text-brand-paper relative overflow-hidden group p-6 flex flex-col justify-between transition-all duration-300 cursor-pointer">
+                <div class="absolute -right-2 top-0 pointer-events-none opacity-40 w-[200px] h-full bg-cover" style="background-image: url('https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?q=80&w=480');"></div>
+                <div class="z-10 relative">
+                    <span class="text-[9px] text-brand-amber font-bold">法相其壹 / NO.01</span>
+                    <h3 class="font-traditional text-2xl font-bold mt-1 text-white">博学史官</h3>
+                    <span class="inline-block text-[9px] bg-brand-amber/25 px-2 py-0.5 border border-brand-amber/40 mt-1" id="role-status-1">已激活</span>
+                </div>
+                <div class="z-10 relative bg-black/60 p-4 border border-brand-stone max-w-[380px]">
+                    <p class="text-[11px] text-white/70 leading-relaxed">以遗珠考证为尊，具有解意碑刻之用。</p>
+                </div>
+            </div>
+
+            <div id="role-card-2" onclick="selectRole(2)" class="role-card flex-grow border border-neutral-850 bg-brand-stone/30 text-white/60 p-6 flex flex-col justify-between transition-all duration-300 cursor-pointer">
+                <div class="z-10 relative">
+                    <span class="text-[9px] text-white/40">法相其贰 / NO.02</span>
+                    <h3 class="font-traditional text-2xl font-bold mt-1">行径行摄</h3>
+                    <span class="inline-block text-[9px] bg-neutral-850 px-2 py-0.5 mt-1" id="role-status-2">待召</span>
+                </div>
+                <div class="z-10 relative bg-black/60 p-4 border border-brand-stone max-w-[380px] opacity-0 group-hover:opacity-100">
+                    <p class="text-[11px] text-white/70">寻迹风光，擅长拾光留景印证。</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-6 flex justify-between items-center bg-brand-stone/50 border border-neutral-850 p-4">
+            <span class="text-xs text-white/60"><i class="fa-solid fa-fingerprint text-brand-amber mr-2"></i>契合法相：<span class="text-white font-bold" id="selected-role-name">博学史官</span></span>
+            <button onclick="gotoPage('page-concierge')" class="h-[44px] px-8 bg-brand-cinnabar text-brand-paper hover:brightness-110 active:scale-95 transition-all">锁定契合，召回灵使</button>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE 4: 数字管家对话 ==================== -->
+    <section id="page-concierge" class="page-container hidden w-full min-h-[calc(100vh-80px)] px-12 pb-12 z-10 flex flex-col md:flex-row gap-8">
+        <div class="w-full md:w-[350px] flex flex-col justify-between border border-brand-amber/15 bg-brand-stone/60 backdrop-blur-md p-6 relative overflow-hidden self-stretch">
+            <div class="absolute inset-0 z-0 bg-cover bg-center brightness-70 scale-[1.02]" id="concierge-visual" style="background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=480');"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-brand-ink/95 to-transparent z-10"></div>
+            <div class="z-20 relative">
+                <span class="text-[9px] text-brand-amber font-bold block mb-1">Active AI Host</span>
+                <span class="font-traditional text-brand-paper text-xl font-bold" id="concierge-name-txt">执笔灵使 · 上官灵儿</span>
+                <span class="inline-block text-[9px] bg-brand-jade/20 text-brand-jade px-2 py-0.5 border border-brand-jade/30 font-sans ml-1" id="concierge-style-txt">唐系霓裳意向</span>
+            </div>
+            <div class="z-20 mt-auto pt-[200px]" id="concierge-intro-card">
+                <div class="bg-black/60 p-4 border border-brand-stone text-[11px] text-white/70">
+                    <p><i class="fa-solid fa-volume-high text-brand-amber mr-1.5"></i> “旅者承蒙考据召唤，速速深入金石谜卷以定乾坤！”</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 flex flex-col justify-between border border-brand-amber/15 bg-brand-stone/40 backdrop-blur-md p-6">
+            <div class="border-b border-brand-amber/20 pb-3 flex justify-between items-center">
+                <span class="font-traditional text-brand-paper text-base font-bold">灵识对话录</span>
+                <span class="text-[10px] text-white/40"><i class="fa-solid fa-wifi text-brand-jade mr-1 text-[8px] animate-pulse"></i> 灵智对话流正常</span>
+            </div>
+
+            <div class="flex-grow my-6 overflow-y-auto space-y-4 max-h-[260px] pr-2 text-xs" id="chat-history">
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 flex-shrink-0 bg-brand-amber/10 border border-brand-amber/30 flex items-center justify-center"><span class="text-[10px] text-brand-amber font-bold font-traditional">灵</span></div>
+                    <div class="bg-brand-stone p-4 text-[11px] leading-relaxed text-white/80 max-w-[85%] border-t-2 border-brand-amber/30">
+                        尊客幸会。我已替你锁定了该区域的文脉磁场。
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <span class="text-[9px] text-brand-amber font-semibold block mb-2">● 史官专属研讨分支问题</span>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="askPresetQuestion('此地有什么深层文化印记？', '此地交织了儒释玄门与造化之美，已登记在您的行囊手册。')" class="bg-brand-stone border border-brand-amber/20 hover:border-brand-amber text-white/80 px-3 py-1.5 rounded-sm text-[10px]">🔍 此地有何深层文化烙印？</button>
+                    <button onclick="askPresetQuestion('有没有遗失的文创古碑碎瓦？', '有的！部分残卷隐秘于此层地图阴雾中，若能缝合将以数字徽章印记存证上链。')" class="bg-brand-stone border border-brand-amber/20 hover:border-brand-amber text-white/80 px-3 py-1.5 rounded-sm text-[10px]">✍️ 有无失落的数字宝藏？</button>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4 bg-black/60 p-3 border border-brand-stone">
+                <div class="relative w-12 h-12 flex-shrink-0 flex items-center justify-center cursor-pointer" onclick="simulateVoiceActive()">
+                    <div class="absolute inset-0 bg-brand-cinnabar/25 rounded-full pulse-wave" id="voice-ripple-1"></div>
+                    <div class="w-10 h-10 bg-brand-cinnabar text-brand-paper rounded-full relative z-10 flex items-center justify-center">
+                        <i class="fa-solid fa-microphone text-sm" id="mic-icon"></i>
+                    </div>
+                </div>
+                <input type="text" id="chat-input" placeholder="直接与灵使对话，或点击左侧语音..." class="flex-1 bg-transparent border-none text-xs text-brand-paper placeholder-white/30 focus:outline-none">
+                <button onclick="sendSimulatedChat()" class="px-6 h-9 border border-brand-amber text-brand-amber text-xs font-semibold hover:bg-brand-amber/10 tracking-widest">传送</button>
+                <button onclick="gotoPage('page-map')" class="px-6 h-9 bg-brand-cinnabar text-brand-paper text-xs font-semibold font-traditional">前往地图勘察</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE 5: 任务地图页 ==================== -->
+    <section id="page-map" class="page-container hidden w-full min-h-[calc(100vh-80px)] px-12 pb-12 z-10 flex flex-col justify-between">
+        <div class="border-b border-brand-amber/15 pb-4 mb-4">
+            <h2 class="font-traditional text-3xl font-semibold text-brand-paper">千载遗物 · 秘粹寻踪</h2>
+        </div>
+
+        <div class="flex-grow min-h-[420px] border border-brand-amber/20 bg-brand-stone/20 relative overflow-hidden flex items-center justify-center p-8">
+            <div class="absolute inset-0 bg-cover bg-center brightness-[0.2]" style="background-image: url('https://images.unsplash.com/photo-1519074002996-a69e7ac46a42?q=80&w=1200');"></div>
+            
+            <div id="ink-mist-layer" class="absolute inset-0 bg-gradient-to-r from-black/85 via-neutral-900/90 to-black/85 z-20 pointer-events-none opacity-85 transition-opacity duration-1000 flex items-center justify-center">
+                <div class="text-center">
+                    <i class="fa-solid fa-cloud text-brand-amber text-4xl mb-3 animate-bounce"></i>
+                    <p class="font-traditional text-xs text-brand-amber tracking-wider">探险法相引力雾散中</p>
+                </div>
+            </div>
+
+            <button onclick="dispelMist()" id="dispel-btn" class="absolute z-30 px-6 py-3 bg-brand-amber text-black font-semibold font-traditional text-xs transition-all active:scale-95 shadow-2xl">呼风唤雨 · 散雾点将</button>
+
+            <!-- 关塞点 -->
+            <div class="absolute left-1/4 top-[40%] text-center z-10 flex flex-col items-center">
+                <div class="w-16 h-16 bg-brand-jade/20 border-2 border-brand-jade rounded-full flex items-center justify-center shadow-lg relative"><span class="text-brand-jade font-traditional font-bold text-lg">璧</span></div>
+            </div>
+
+            <!-- 主碎裂碑位置 -->
+            <div class="absolute right-1/3 top-[48%] text-center z-10 flex flex-col items-center">
+                <div onclick="gotoPage('page-poi')" class="w-16 h-16 bg-brand-amber/15 border-2 border-brand-amber flex items-center justify-center shadow-lg animate-pulse cursor-pointer">
+                    <i class="fa-solid fa-puzzle-piece text-brand-amber text-2xl"></i>
+                    <div class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-brand-cinnabar rounded-full border border-white"></div>
+                </div>
+                <span class="mt-2 bg-black/60 border px-2 py-0.5 rounded text-[9px] text-brand-amber">金石残碑裂隙</span>
+            </div>
+        </div>
+        <div class="mt-4 flex justify-between items-center text-xs text-white/45 border-t border-neutral-900 pt-3">
+            <span>使用鼠标沿水平轴拖拉。</span>
+            <span class="text-brand-amber cursor-pointer font-semibold" onclick="gotoPage('page-poi')">直接跃迁进入拼图对位 <i class="fa-solid fa-arrow-right-long ml-1"></i></span>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE 6: 点位任务拼图页 ==================== -->
+    <section id="page-poi" class="page-container hidden w-full min-h-[calc(100vh-80px)] px-12 pb-12 z-10 flex flex-col lg:flex-row gap-8">
+        <div class="w-full lg:w-[300px] flex flex-col justify-between bg-brand-stone/85 border border-brand-amber/15 p-6 backdrop-blur-md self-stretch">
+            <h4 class="font-traditional text-brand-paper text-xl font-bold font-serif">金石精细卡合</h4>
+            <p class="text-[11px] text-white/70 leading-relaxed font-sans my-4">魏贤家刻笔力极厚，旅者需触按右侧的两枚碎片，将角度与骨位完整拼合，用灵性徽章封尘。</p>
+            <button onclick="gotoPage('page-map')" class="w-full py-2 bg-neutral-900 border border-neutral-805 text-white/50 text-xs">返回长卷地图</button>
+        </div>
+
+        <div class="flex-grow flex flex-col justify-between border border-brand-amber/15 bg-brand-stone/40 backdrop-blur-md p-6 relative">
+            <div class="border-b border-neutral-805 pb-3"><span class="font-traditional text-brand-paper text-sm">朱漆掐丝嵌玉拼图盘</span></div>
+            <div class="flex-grow my-6 flex items-center justify-center min-h-[300px]">
+                <div class="relative w-[480px] h-[300px] bg-[#221c17] border-[6px] border-[#36271c] shadow-2xl flex flex-col items-center justify-center p-4">
+                    <div class="grid grid-cols-2 gap-4 w-[90%] h-[80%] border p-2 bg-black/60 relative" id="puzzle-box">
+                        <div class="bg-cover bg-center border border-dashed border-brand-amber/35 flex items-center justify-center text-xs opacity-75 hover:opacity-100 cursor-pointer" style="background-image: url('https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?q=80&w=300');" id="tile-1" onclick="fitTile(1)">
+                            <span class="bg-black/75 px-2 text-[9px] font-traditional">残碑壹</span>
+                        </div>
+                        <div class="bg-cover bg-center border border-dashed border-brand-amber/35 flex items-center justify-center text-xs opacity-75 hover:opacity-100 cursor-pointer" style="background-image: url('https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?q=80&w=300');" id="tile-2" onclick="fitTile(2)">
+                            <span class="bg-black/75 px-2 text-[9px] font-traditional">残碑贰</span>
+                        </div>
+                        
+                        <div id="success-overlay" class="absolute inset-0 bg-brand-ink/95 z-30 hidden flex flex-col justify-center items-center text-center p-4 border border-brand-jade">
+                            <h4 class="font-traditional text-brand-paper text-base font-bold">莫残碑拓已拼装大成</h4>
+                            <p class="text-white/60 text-[9px] mt-1">地脉灵信已聚拢，准备解印神玉宝匣！</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-between items-center bg-black/60 p-4 border border-brand-stone">
+                <button onclick="solvePuzzleSimulate()" class="px-6 h-[40px] bg-brand-amber text-black font-semibold text-xs tracking-wider transition-all active:scale-95">金石重现 · 解锁文创</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE 7: 文创解锁展示 ==================== -->
+    <section id="page-unlock" class="page-container hidden w-full min-h-[calc(100vh-80px)] px-12 pb-12 z-10 flex flex-col justify-between">
+        <span class="text-center text-brand-amber text-xs font-bold block mb-4 uppercase">- Virtual Gallery / 灵藏珍宝 -</span>
+        <div class="flex-grow w-full max-w-[700px] mx-auto min-h-[380px] flex flex-col items-center justify-center relative">
+            <div class="absolute top-0 w-[300px] h-full bg-brand-amber/10 blur-3xl rounded-full"></div>
+            <div class="relative w-[340px] h-[340px] bg-brand-stone/60 border border-brand-amber/35 shadow-2xl flex flex-col justify-between p-6 overflow-hidden">
+                <div class="absolute inset-0 bg-cover bg-center opacity-65 z-0 scale-95" id="unlock-visual-item" style="background-image: url('https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?q=80&w=480');"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent z-10"></div>
+                <div class="z-20 flex justify-between items-start">
+                    <span class="text-[9px] text-brand-amber font-mono" id="unlock-sn-txt">NFT HASH #00AA298</span>
+                    <span class="text-[9px] text-brand-jade border border-brand-jade/30 px-1 bg-brand-jade/5">已存入上链</span>
+                </div>
+                <div class="z-20 mt-auto text-center mx-auto pb-4">
+                    <span class="font-traditional text-brand-paper text-2xl font-bold tracking-wider" id="unlock-item-title">大唐昭陵御印</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full flex justify-between items-center bg-brand-stone/60 p-6 border border-brand-amber/25 backdrop-blur-md">
+            <div>
+                <span class="text-[10px] text-white/40 block mb-1">智能公证链实体存证钥</span>
+                <span class="font-mono text-xs text-brand-jade font-semibold">0xef7a92b21c43b9c7b91d24c0f8697A2b5d4a123f</span>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="navigator.clipboard.writeText('0xef7a92b21c43b9c7b91d24c0f8697A2b5d4a123f')" class="px-6 h-[44px] border border-brand-amber text-brand-amber hover:bg-brand-amber/10 text-xs font-semibold">复制存证公钥</button>
+                <button onclick="gotoPage('page-log')" class="px-8 h-[44px] bg-brand-cinnabar text-brand-paper font-semibold font-traditional text-xs hover:brightness-110 active:scale-95 transition-all">自主修撰旅行日志 <i class="fa-solid fa-chevron-right ml-1"></i></button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE 8: 旅行日志编辑与生成 (新增自定义文本与本地图片上传) ==================== -->
+    <section id="page-log" class="page-container hidden w-full min-h-[calc(100vh-80px)] px-12 pb-12 z-10 flex flex-col lg:flex-row gap-8">
+        
+        <!-- 左侧：日志创意控制台 (用户深度自编自传区域) -->
+        <div class="w-full lg:w-[350px] flex flex-col justify-between bg-brand-stone/85 border border-brand-amber/15 p-6 backdrop-blur-md self-stretch gap-4">
+            <div>
+                <span class="text-[9px] text-brand-amber tracking-[0.2em] font-bold block mb-1 uppercase">Custom Log Studio</span>
+                <span class="font-traditional text-brand-paper text-xl font-bold font-serif">印社自撰墨笔卷</span>
+            </div>
+
+            <!-- 自定义编辑器组件 -->
+            <div class="flex-grow flex flex-col gap-4 overflow-y-auto pr-1">
+                <!-- 自定义标题 -->
+                <div class="flex flex-col gap-1">
+                    <label class="text-[10px] text-white/50">自拟字卷大标题</label>
+                    <input type="text" id="edit-log-title" oninput="updateLiveLog()" placeholder="请输入长卷标题..." class="w-full bg-black/60 border border-brand-amber/20 focus:border-brand-amber focus:outline-none py-2 px-3 text-xs text-brand-paper">
+                </div>
+
+                <!-- 自定义日记文案 -->
+                <div class="flex flex-col gap-1">
+                    <label class="text-[10px] text-white/50">自撰游记感悟 (支持分段)</label>
+                    <textarea id="edit-log-text" oninput="updateLiveLog()" rows="5" placeholder="寄语山水，笔墨抒怀..." class="w-full bg-black/60 border border-brand-amber/20 focus:border-brand-amber focus:outline-none py-2 px-3 text-xs text-brand-paper resize-none"></textarea>
+                </div>
+
+                <!-- 本地图片选择上传接口 -->
+                <div class="flex flex-col gap-1">
+                    <label class="text-[10px] text-white/50">传神留存照 (上传本地照片渲染海报)</label>
+                    <div class="relative w-full h-[38px] bg-black/60 border border-brand-amber/20 hover:border-brand-amber/50 flex items-center justify-center cursor-pointer transition-all duration-200">
+                        <i class="fa-solid fa-cloud-arrow-up text-brand-amber text-xs mr-2"></i>
+                        <span class="text-[10px] text-brand-paper" id="upload-status-txt">选择本地图片...</span>
+                        <input type="file" id="local-img-uploader" accept="image/*" onchange="uploadLocalImage()" class="absolute inset-0 opacity-0 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="gotoPage('page-home')" class="w-full py-3 bg-neutral-900 border border-neutral-850 hover:bg-neutral-800 text-[10px] uppercase font-bold font-traditional tracking-widest text-[#D4AF37]">重归初境，开启新卷</button>
+        </div>
+
+        <!-- 中间：海报预览 (渲染自研内容数据) -->
+        <div class="flex-grow border border-brand-amber/15 bg-brand-stone/40 p-8 flex items-center justify-center max-h-[580px] overflow-y-auto">
+            <div class="w-[360px] bg-brand-paper border-[12px] border-brand-stone shadow-2xl p-6 text-neutral-800 relative flex flex-col justify-between min-h-[510px]" id="poster-box">
+                <div class="absolute top-10 right-8 w-14 h-14 border-[3px] border-brand-cinnabar/80 rounded-full flex items-center justify-center rotate-12 opacity-85 pointer-events-none">
+                    <span class="font-traditional text-brand-cinnabar font-black text-[9px] text-center tracking-[0.2em] transform scale-95">灵境旅者<br>御鉴之章</span>
+                </div>
+                
+                <div class="flex flex-col flex-grow">
+                    <h3 class="font-traditional text-2xl font-bold text-center text-[#1C1A19] tracking-wider mb-4 pb-2 border-b border-dashed border-neutral-300" id="poster-place-title">西域古城探索记</h3>
+                    
+                    <!-- 本地图片或初始景区图输出展示区 -->
+                    <div id="poster-img-container" class="w-full h-[140px] bg-cover bg-center border border-neutral-300 my-2 transition-all duration-350" style="background-image: url('https://images.unsplash.com/photo-1547984680-9ba6a243a3d3?q=80&w=480');"></div>
+                    
+                    <div class="space-y-4 text-[10px] leading-loose text-neutral-700 tracking-widest font-serif pl-2 border-l border-brand-cinnabar/20 my-2" id="poster-main-prose">
+                        <p>武德天时，行旅者身承“史官”法相，履足长安九坊之界。</p>
+                        <p>携手灵使解译石刻，金石对位，碎刻复原。以保华夏之龙脉生机，存证链印，结为长卷，永存数字神案。</p>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-neutral-300 flex justify-between items-center text-[9px] text-neutral-500">
+                    <div class="flex flex-col">
+                        <span>法相其名: 博学史官</span>
+                        <span class="mt-1" id="poster-hash">存证钥: 0xef7a...697A</span>
+                    </div>
+                    <div class="w-8 h-8 border border-neutral-300 p-0.5 flex bg-white">
+                        <i class="fa-solid fa-qrcode text-black text-2xl mx-auto my-auto scroll-none"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：控制输出 -->
+        <div class="w-full lg:w-[300px] flex flex-col justify-between bg-brand-stone/85 border border-brand-amber/15 p-6 backdrop-blur-md self-stretch">
+            <h4 class="font-traditional text-brand-paper text-xl font-bold">灵气评鉴盖章</h4>
+            <div class="my-6 bg-[#2C6A4F]/10 border border-brand-jade/30 p-5">
+                <span class="text-[9px] text-brand-jade font-semibold block mb-2">● 灵华评委签章</span>
+                <p class="text-white/60 text-[10.5px] leading-relaxed" id="evaluation-txt">旅人已成功将自撰的才情与本地采影永久附于纸上，这抹旅行印记已由数字文博库认证签发。</p>
+            </div>
+            
+            <button onclick="downloadPosterSimulate()" id="download-btn" class="w-full h-[48px] bg-brand-cinnabar text-brand-paper font-semibold font-traditional text-xs flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-95 transition-all">
+                <i class="fa-solid fa-stamp" id="download-icon"></i> <span id="download-text">印出名录 (保存生成长图)</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="relative w-full h-[60px] border-t border-[#1D2022] mt-12 flex items-center justify-center text-[10px] text-white/35 z-20 bg-brand-ink/80">
+        © 2026 灵境剧衍. Google 灵宿智能文旅实验室提供技术架构支持.
+    </footer>
+
+    <!-- ==================== JAVASCRIPT CONTROL ENGINE (100% 完整闭合) ==================== -->
+    <script>
+        // 核心华夏景区大辞典 (集成厦门与青岛)
+        const sceneDatabase = {
+            xian: {
+                title: "西安古城 · 三秦宏图",
+                province: "SHAANXI PROVINCE",
+                desc: "三秦沃土，千年帝都。已由灵境引擎注入大唐仕女“上官灵儿”驻防，蕴含《太宗断碑》主线谜题副本，静待旅人勘探古史遗珠。",
+                tag: "千年古都",
+                sub: "昭陵断碑与古城墙残意",
+                imgUrl: "https://images.unsplash.com/photo-1547984680-9ba6a243a3d3?q=80&w=480",
+                conciergeName: "执笔灵使 · 上官灵儿",
+                conciergeStyle: "唐系霓裳意向",
+                conciergeBg: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=480",
+                conciergeIntro: "“旅者，我正替你巡防古长安九大坊市的真意。发现此地下掩藏了几卷有刻痕的太宗碑拓本，速随我去破译时空秘文！”",
+                unlockItem: "大唐昭陵御印",
+                unlockItemImg: "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?q=80&w=480",
+                unlockSN: "NFT HASH #00AA298",
+                prose: "<p>武德天时，行旅者身承“史官”法相，履足长安九坊之界。</p><p>携手灵使解译石刻，金石对位，碎刻复原。以保华夏之龙脉生机，存证链印，结为长卷，永存数字神案。</p>"
+            },
+            beijing: {
+                title: "北京故宫 · 极顶禁城",
+                province: "BEIJING CAPITAL",
+                desc: "明清皇室禁地，九重巍峨。已注入灵曜仕女“韶和格格”，内含《太和殿仙人走兽》脊饰遗漏拼图挑战，可重塑皇家法度灵格。",
+                tag: "皇家宫廷",
+                sub: "太和金銮与飞脊吻兽",
+                imgUrl: "https://images.unsplash.com/photo-1508672019048-805c876b67e2?q=80&w=480",
+                conciergeName: "曜灵格格 · 韶和",
+                conciergeStyle: "清系宫廷意向",
+                conciergeBg: "https://images.unsplash.com/photo-1563245372-f21724e3856d?q=80&w=480",
+                conciergeIntro: "“旅者大驾光临！紫禁城天际线隐有走兽隐没，速随我在雪覆红墙间拾取宫廷石雕碎片，校准金銮殿的灵感节点！”",
+                unlockItem: "太和殿螭首宝泥",
+                unlockItemImg: "https://images.unsplash.com/photo-1599839617616-621aa5c9bf55?q=80&w=480",
+                unlockSN: "NFT HASH #09FF882",
+                prose: "<p>岁在仲冬，旅者负法器入燕京联故地紫禁城。</p><p>修塑脊梁法度，瑞气自显，以此御迹藏入链匣。</p>"
+            },
+            dunhuang: {
+                title: "敦煌莫高 · 沙海飞仙",
+                province: "GANSU SILKROAD",
+                desc: "丝路狂沙，石窟壁画千古独步。守护灵使“执莲天女”已显灵，携有《反弹琵琶壁画》的断裂彩绘拼图副本，宜探研佛法色彩造化。",
+                tag: "丝路佛窟",
+                sub: "千佛石窟与飞天重绘",
+                imgUrl: "https://images.unsplash.com/photo-1599839617616-621aa5c9bf55?q=80&w=480",
+                conciergeName: "妙音天女 · 迦陵",
+                conciergeStyle: "飞天壁画拟真",
+                conciergeBg: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?q=80&w=480",
+                conciergeIntro: "“漫漫沙尘吹拂了千年壁绘。我的执莲仙姿略有损灭，史官可有妙笔为我重缀青绿石彩？请速速开启敦煌解密。”",
+                unlockItem: "飞天菩提宝镜",
+                unlockItemImg: "https://images.unsplash.com/photo-1579783902560-70f2f454f762?q=80&w=480",
+                unlockSN: "NFT HASH #04DH192",
+                prose: "<p>云游大河，入大荒莫高佛国密林深处。</p><p>补青绿浮彩于残壁，天音乍开，得七宝法镜存证。</p>"
+            },
+            jiuzhaigou: {
+                title: "九寨叠翠 · 瑶池斑斓",
+                province: "SICHUAN WILDNESS",
+                desc: "翠海飞瀑，人间仙境。守护灵“翠海仙翁”已归林麓，内含《五花海斑斓晶石》水质折射拼图，专为大自然灵气收集者呈献。",
+                tag: "自然奇观",
+                sub: "五彩仙池与翠海神木",
+                imgUrl: "https://images.unsplash.com/photo-1527004013197-933c4bb611b3?q=80&w=480",
+                conciergeName: "山水木魈 · 翠海仙翁",
+                conciergeStyle: "蜀山自然灵宿",
+                conciergeBg: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=480",
+                conciergeIntro: "“老夫在五花池湖底静观天时，灵石因波翻而产生紊乱。史居士请速替我归正水色石盘！”",
+                unlockItem: "九寨玉璃斑斓杯",
+                unlockItemImg: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=480",
+                unlockSN: "NFT HASH #08JZ771",
+                prose: "<p>深探川西碧谷。修湖底彩石石脉以平煞气。</p><p>五花水月再现澄净，得赠璃玉盏，封存功录。</p>"
+            },
+            lhasa: {
+                title: "拉萨圣境 · 崇阿梵宫",
+                province: "TIBET ROOF",
+                desc: "雪域高原，红白错叠。AI灵使“密宗法螺”引鸣雪域清钟。内含《藏药曼陀罗绘卷》的梵纹拼接挑战，静待坚毅行者启程印记。",
+                tag: "高原信仰",
+                sub: "红宫白殿与曼陀罗沙画",
+                imgUrl: "https://images.unsplash.com/photo-1548013146-72479768bada?q=80&w=480",
+                conciergeName: "高原钟司 · 达瓦",
+                conciergeStyle: "雪域密教意向",
+                conciergeBg: "https://images.unsplash.com/photo-1563245372-f21724e3856d?q=80&w=480",
+                conciergeIntro: "“雪域天风极其圣洁，坛城梵音有虚无之象。执史法相者，随我重新校准曼陀罗沙盘之文眼。”",
+                unlockItem: "密印鎏金法螺",
+                unlockItemImg: "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?q=80&w=480",
+                unlockSN: "NFT HASH #07LS910",
+                prose: "<p>极高之界，旅人负法器入青藏高原，登云端梵城。</p><p>平复金沙法道，密钟再响。法号声彻，终成法印证物。</p>"
+            },
+            hangzhou: {
+                title: "杭州西湖 · 烟柳清漪",
+                province: "ZHEJIANG WATERTOWN",
+                desc: "江南水乡，苏堤烟雨。引导少女“青蛇小青”化作江南船娘在此停泊，携有《断桥古桥石饰》破译解密，专供诗意墨客发掘。",
+                tag: "江南风情",
+                sub: "苏堤春晓与三潭印月",
+                imgUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=480",
+                conciergeName: "西子船姬 · 小青",
+                conciergeStyle: "江南水墨姬灵",
+                conciergeBg: "https://images.unsplash.com/photo-1519074002996-a69e7ac46a42?q=1200",
+                conciergeIntro: "“断桥上的石栏杆散落入水中，引得西湖产生了水灵紊乱。旅者，我们撑起乌篷，去重新校准吧！”",
+                unlockItem: "西湖三潭石月灯",
+                unlockItemImg: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=480",
+                unlockSN: "NFT HASH #02HZ994",
+                prose: "<p>细雨江南，舟行湖心。</p><p>扶正断桥落石，点化三潭月灯。结此轻灵西子墨卷，永远保存。</p>"
+            },
+            // 新增1：福建厦门文公书院
+            xiamen: {
+                title: "厦门书院 · 文公遗范",
+                province: "FUJIAN ACADEMY",
+                desc: "鹭岛书院，朱子理学讲学之遗风。灵境智使“同安院司”在此持笔引导，蕴含《书院朱子文碑》碎块对位修撰，利于史学考证。",
+                tag: "理学学府",
+                sub: "文公书院与朱子遗墨",
+                imgUrl: "https://images.unsplash.com/photo-1504618223053-559bdef9dd5a?q=80&w=480",
+                conciergeName: "同安院司 · 墨卿",
+                conciergeStyle: "儒雅士子意向",
+                conciergeBg: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?q=80&w=480",
+                conciergeIntro: "“吾辈在此看守书院朱子墨石。岁月浸润，拓本已磨灭，速持史官金石之法进行缝合，以此恢复学院浩然正气！”",
+                unlockItem: "同安朱子青石砚",
+                unlockItemImg: "https://images.unsplash.com/photo-1579783928121-7a13d66a2e6a?q=80&w=480",
+                unlockSN: "NFT HASH #05XM381",
+                prose: "<p>履足鹭岛，风送翠竹，登临文公遗泽书院。</p><p>拼合朱子残破石刻以恢复理学正气。修身立德，得赠青石宝砚，落字存证。</p>"
+            },
+            // 新增2：山东青岛崂山海天
+            qingdao: {
+                title: "青岛崂山 · 崂清丹鹤",
+                province: "SHANDONG PENINSULA",
+                desc: "海山仙山，全真圣地。崂山太清宫内已驻防“清风道童”，手握《崂山石铭残页》空间裂痕缝合挑战，可探东海灵妙仙风。",
+                tag: "道家仙境",
+                sub: "崂山太清与东海碧波",
+                imgUrl: "https://images.unsplash.com/photo-1548013146-72479768bada?q=80&w=480",
+                conciergeName: "崂山道道 · 清风",
+                conciergeStyle: "全真仙道意向",
+                conciergeBg: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=480",
+                conciergeIntro: "“东海起海雾，崂山石铭受海潮侵蚀而碎解。史宗师请速用您的巧思将石道碎铭归合原位，以助炉火炼丹！”",
+                unlockItem: "崂山炼真避光牌",
+                unlockItemImg: "https://images.unsplash.com/photo-1599839617616-621aa5c9bf55?q=80&w=480",
+                unlockSN: "NFT HASH #06QD872",
+                prose: "<p>极目齐鲁，登临云气缭绕之崂山太清仙境。</p><p>扶正古碑裂块，太清道火重燃，炼气凝神。得崂仙避光玉牌，永久链载记录。</p>"
+            }
+        };
+
+        // 当前被选中的全局场景ID，默认为西安
+        let activeSceneId = "xian";
+
+        // 全局单页跳转核心引擎函数 (100%无缝零报错跳转)
+        function gotoPage(targetPageId) {
+            const allPages = document.querySelectorAll('.page-container');
+            allPages.forEach(page => {
+                page.classList.add('hidden');
+            });
+
+            const targetPage = document.getElementById(targetPageId);
+            if (targetPage) {
+                targetPage.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // 更新演示快捷导航条按钮状态样式
+            const allNavBtns = document.querySelectorAll('.btn-nav');
+            allNavBtns.forEach(btn => {
+                btn.className = "px-2 py-0.5 rounded text-[10px] font-bold btn-nav text-white/40 hover:bg-neutral-800 hover:text-brand-amber transition-colors";
+            });
+
+            const shortId = targetPageId.replace('page-', '');
+            const targetNavBtn = document.getElementById(`nav-btn-${shortId}`);
+            if (targetNavBtn) {
+                targetNavBtn.className = "px-2 py-0.5 rounded text-[10px] font-bold btn-nav bg-brand-cinnabar text-brand-paper border border-brand-amber/30";
+            }
+
+            // 同步数据与默认编辑显示内容
+            if(targetPageId === 'page-log') {
+                const data = sceneDatabase[activeSceneId];
+                if(data) {
+                    const titleBox = document.getElementById('edit-log-title');
+                    const textBox = document.getElementById('edit-log-text');
+                    
+                    if(!titleBox.value) {
+                        titleBox.value = data.title;
+                    }
+                    if(!textBox.value) {
+                        const tempDiv = document.createElement("div");
+                        tempDiv.innerHTML = data.prose;
+                        textBox.value = tempDiv.innerText || tempDiv.textContent;
+                    }
+                    updateLiveLog();
+                }
+            }
+        }
+
+        // 场景分类筛选器
+        function filterAttractions(category) {
+            const allFilters = document.querySelectorAll('.filter-btn');
+            allFilters.forEach(btn => {
+                btn.className = "filter-btn border border-neutral-800 text-white/60 w-full text-left text-xs px-3 py-2.5 transition-all";
+            });
+
+            const event = window.event;
+            if (event && event.currentTarget) {
+                event.currentTarget.className = "filter-btn bg-brand-amber/10 border border-brand-amber text-brand-amber w-full text-left text-xs px-3 py-2.5 font-semibold transition-all";
+            }
+
+            const markers = document.querySelectorAll('.attraction-marker');
+            markers.forEach(marker => {
+                const type = marker.getAttribute('data-type');
+                if (category === 'all' || type === category) {
+                    marker.classList.remove('hidden');
+                } else {
+                    marker.classList.add('hidden');
+                }
+            });
+        }
+
+        // 场景定位载入
+        function selectScene(sceneId) {
+            const data = sceneDatabase[sceneId];
+            if (!data) return;
+
+            activeSceneId = sceneId;
+
+            // 1. 右侧卡片载载视图
+            document.getElementById('selected-province').innerText = data.province;
+            document.getElementById('selected-title').innerText = data.title;
+            document.getElementById('selected-tag').innerText = data.tag;
+            document.getElementById('selected-sub').innerText = data.sub;
+            document.getElementById('selected-desc').innerText = data.desc;
+            document.getElementById('selected-img').style.backgroundImage = `url('${data.imgUrl}')`;
+
+            // 2. 更新地图亮点激活样式
+            const allPinsList = ["xian", "beijing", "dunhuang", "jiuzhaigou", "lhasa", "hangzhou", "xiamen", "qingdao"];
+            allPinsList.forEach(id => {
+                const pin = document.getElementById(`core-pin-${id}`);
+                const marker = document.getElementById(`marker-${id}`);
+                if(marker) {
+                    const prePing = marker.querySelector('.animate-ping');
+                    if(prePing) prePing.remove();
+                }
+                if(pin) pin.className = "relative inline-flex rounded-full h-3 w-3 bg-white border border-brand-amber";
+            });
+
+            const targetMarker = document.getElementById(`marker-${sceneId}`);
+            const targetPin = document.getElementById(`core-pin-${sceneId}`);
+            if(targetPin && targetMarker) {
+                targetPin.className = "relative inline-flex rounded-full h-3.5 w-3.5 bg-brand-amber border border-white";
+                const pingSpan = document.createElement('span');
+                pingSpan.className = "absolute inline-flex h-full w-full rounded-full bg-brand-amber opacity-75 animate-ping";
+                targetMarker.querySelector('.relative').prepend(pingSpan);
+            }
+
+            // 3. AI 管家卡片灌入
+            document.getElementById('concierge-visual').style.backgroundImage = `url('${data.conciergeBg}')`;
+            document.getElementById('concierge-name-txt').innerText = data.conciergeName;
+            document.getElementById('concierge-style-txt').innerText = data.conciergeStyle;
+            document.getElementById('concierge-intro-card').querySelector('p').innerHTML = `<i class="fa-solid fa-volume-high text-brand-amber mr-1.5"></i> ${data.conciergeIntro}`;
+
+            // 重设对话
+            document.getElementById('chat-history').innerHTML = `
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 flex-shrink-0 bg-brand-amber/10 border border-brand-amber/30 flex items-center justify-center"><span class="text-[10px] text-brand-amber font-bold font-traditional">灵</span></div>
+                    <div class="bg-brand-stone p-4 text-[11px] leading-relaxed text-white/80 max-w-[85%] border-t-2 border-brand-amber/30">
+                        尊客幸会。我已替你锁定了《${data.title}》的文脉电感。
+                    </div>
+                </div>
+            `;
+
+            // 4. 文创页面更新
+            document.getElementById('unlock-visual-item').style.backgroundImage = `url('${data.unlockItemImg}')`;
+            document.getElementById('unlock-item-title').innerText = data.unlockItem;
+            document.getElementById('unlock-sn-txt').innerText = data.unlockSN;
+
+            // 5. 日志与图片编辑容器重置
+            document.getElementById('edit-log-title').value = "";
+            document.getElementById('edit-log-text').value = "";
+            document.getElementById('poster-img-container').style.backgroundImage = `url('${data.imgUrl}')`;
+
+            // 6. 顶层状态
+            document.getElementById('current-journey-txt').innerText = `当前站: ${data.tag} · ${sceneId.toUpperCase()}`;
+        }
+
+        // 法相选择
+        function selectRole(roleIdx) {
+            const roleNames = ['博学史官', '行径行摄', '风味食徒', '诗意旅人'];
+            for(let i=1; i<=2; i++) {
+                const card = document.getElementById(`role-card-${i}`);
+                const status = document.getElementById(`role-status-${i}`);
+                if (card && status) {
+                    card.className = "role-card flex-grow border border-neutral-850 bg-brand-stone/30 text-white/60 p-6 flex flex-col justify-between transition-all duration-300 cursor-pointer";
+                    status.innerHTML = "待召";
+                    status.className = "text-[9px] bg-neutral-850 px-2 py-0.5 mt-1";
+                }
+            }
+            const targetCard = document.getElementById(`role-card-${roleIdx}`);
+            const targetStatus = document.getElementById(`role-status-${roleIdx}`);
+            if (targetCard && targetStatus) {
+                targetCard.className = "role-card flex-grow-[2] border border-brand-amber bg-brand-stone/80 text-brand-paper relative overflow-hidden group p-6 flex flex-col justify-between transition-all duration-300 cursor-pointer";
+                targetStatus.innerHTML = "已激活";
+                targetStatus.className = "text-[9px] bg-brand-amber/25 text-brand-amber px-2 py-0.5 border border-brand-amber/40 mt-1";
+            }
+            document.getElementById('selected-role-name').innerText = roleNames[roleIdx - 1];
+        }
+
+        // ==================== 日志撰写编修与本地照上传逻辑 ====================
+        function updateLiveLog() {
+            const liveTitle = document.getElementById('edit-log-title').value;
+            const liveText = document.getElementById('edit-log-text').value;
+
+            if(liveTitle) {
+                document.getElementById('poster-place-title').innerText = liveTitle;
+            }
+            if(liveText) {
+                const paragraphs = liveText.split('\n');
+                let formattedProse = "";
+                paragraphs.forEach(p => {
+                    if(p.trim()) {
+                        formattedProse += `<p class="mb-2">${p}</p>`;
+                    }
+                });
+                document.getElementById('poster-main-prose').innerHTML = formattedProse;
+            }
+        }
+
+        function uploadLocalImage() {
+            const uploader = document.getElementById('local-img-uploader');
+            const statusTxt = document.getElementById('upload-status-txt');
+
+            if(uploader.files && uploader.files[0]) {
+                const file = uploader.files[0];
+                statusTxt.innerText = `已载图: ${file.name.substring(0, 10)}`;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('poster-img-container').style.backgroundImage = `url('${e.target.result}')`;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // AI对话交互辅助
+        function simulateVoiceActive() {
+            const mic = document.getElementById('mic-icon');
+            if (mic.classList.contains('fa-microphone')) {
+                mic.className = 'fa-solid fa-spinner animate-spin text-brand-amber';
+                setTimeout(() => {
+                    mic.className = 'fa-solid fa-microphone text-sm';
+                    document.getElementById('chat-input').value = '我已经准备好拼凑金石残碑，即刻出发。';
+                }, 1500);
+            }
+        }
+
+        function sendSimulatedChat() {
+            const val = document.getElementById('chat-input').value;
+            if(!val) return;
+
+            const chatHistory = document.getElementById('chat-history');
+            chatHistory.innerHTML += `
+                <div class="flex items-start flex-row-reverse gap-3">
+                    <div class="w-8 h-8 flex-shrink-0 bg-brand-cinnabar flex items-center justify-center"><span class="text-[10px] text-brand-paper font-bold font-traditional">旅</span></div>
+                    <div class="bg-brand-amber/5 border border-brand-amber/25 p-4 text-[11px] text-brand-amber max-w-[85%]">${val}</div>
+                </div>
+            `;
+            document.getElementById('chat-input').value = '';
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+
+            setTimeout(() => {
+                chatHistory.innerHTML += `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 flex-shrink-0 bg-brand-amber/10 border border-brand-amber/30 flex items-center justify-center"><span class="text-[10px] text-brand-amber font-bold font-traditional">灵</span></div>
+                        <div class="bg-brand-stone p-4 text-[11px] text-white/80 max-w-[85%] border-t-2 border-brand-amber/30">地脉之灵气已完全锁死对焦。请开启拼贴操作。</div>
+                    </div>
+                `;
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            }, 1000);
+        }
+
+        function askPresetQuestion(usrQ, aiA) {
+            const chatHistory = document.getElementById('chat-history');
+            chatHistory.innerHTML += `
+                <div class="flex items-start flex-row-reverse gap-3">
+                    <div class="w-8 h-8 flex-shrink-0 bg-brand-cinnabar flex items-center justify-center"><span class="text-[10px] text-brand-paper font-bold font-traditional">旅</span></div>
+                    <div class="bg-brand-amber/5 border border-brand-amber/25 p-4 text-[11px] text-brand-amber max-w-[85%]">${usrQ}</div>
+                </div>
+            `;
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+            setTimeout(() => {
+                chatHistory.innerHTML += `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 flex-shrink-0 bg-brand-amber/10 border border-brand-amber/30 flex items-center justify-center"><span class="text-[10px] text-brand-amber font-bold font-traditional">灵</span></div>
+                        <div class="bg-brand-stone p-4 text-[11px] text-white/80 max-w-[85%] border-t-2 border-brand-amber/30">${aiA}</div>
+                    </div>
+                `;
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            }, 800);
+        }
+
+        // 解图
+        function dispelMist() {
+            const mist = document.getElementById('ink-mist-layer');
+            const btn = document.getElementById('dispel-btn');
+            if (mist) {
+                mist.classList.remove('opacity-85');
+                mist.classList.add('opacity-0', 'pointer-events-none');
+                if (btn) btn.classList.add('hidden');
+            }
+        }
+
+        // 拼图
+        function fitTile(idx) {
+            const tile = document.getElementById(`tile-${idx}`);
+            if (tile) {
+                tile.className = "bg-cover bg-center border border-brand-jade flex items-center justify-center text-xs opacity-100 cursor-pointer shadow-[0_0_15px_rgba(44,106,79,0.3)]";
+                tile.innerHTML = "<span class='bg-brand-jade text-brand-paper px-2 text-[9px] font-traditional scale-90'><i class='fa-solid fa-circle-check mr-1'></i>已锁合</span>";
+            }
+        }
+
+        function solvePuzzleSimulate() {
+            fitTile(1);
+            fitTile(2);
+            setTimeout(() => {
+                const overlay = document.getElementById('success-overlay');
+                if (overlay) {
+                    overlay.classList.remove('hidden');
+                    setTimeout(() => {
+                        overlay.classList.add('hidden');
+                        gotoPage('page-unlock');
+                    }, 2400);
+                }
+            }, 800);
+        }
+
+        // 模拟印出
+        function downloadPosterSimulate() {
+            const text = document.getElementById('download-text');
+            const icon = document.getElementById('download-icon');
+            const btn = document.getElementById('download-btn');
+
+            btn.classList.remove('bg-brand-cinnabar');
+            btn.classList.add('bg-brand-jade');
+            icon.className = "fa-solid fa-spinner animate-spin";
+            text.innerHTML = "尘沙印制，正在渲染绘卷图片...";
+            
+            setTimeout(() => {
+                icon.className = "fa-solid fa-circle-check";
+                text.innerHTML = "已保存游记至您行囊！";
+                setTimeout(() => {
+                    icon.className = "fa-solid fa-stamp";
+                    text.innerHTML = "印出名录 (保存生成长图)";
+                    btn.classList.remove('bg-brand-jade');
+                    btn.classList.add('bg-brand-cinnabar');
+                }, 2000);
+            }, 2500);
+        }
+
+        // 初始化
+        document.addEventListener("DOMContentLoaded", () => {
+            gotoPage('page-home');
+        });
+    </script>
+</body>
+</html>
